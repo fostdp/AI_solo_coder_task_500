@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>社区跳蚤市场 - 摊位预约</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1>🏪 社区跳蚤市场</h1>
+      <p>选择您的摊位，开启周末的摆摊之旅</p>
+    </header>
+
+    <div class="user-panel">
+      <button id="toggleProfile" class="btn btn-secondary">👤 我的预约</button>
+    </div>
+
+    <div class="booking-form">
+      <div class="form-group">
+        <label for="date">选择日期</label>
+        <input type="date" id="date" class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="timeSlot">选择时间段</label>
+        <select id="timeSlot" class="form-input">
+          <option value="morning">上午 (9:00-12:00)</option>
+          <option value="afternoon">下午 (14:00-17:00)</option>
+          <option value="full">全天 (9:00-17:00)</option>
+        </select>
+      </div>
+      <button id="loadMapBtn" class="btn btn-primary">加载场地</button>
+    </div>
+
+    <div class="map-controls">
+      <button id="zoomIn" class="btn btn-secondary">放大 +</button>
+      <button id="zoomOut" class="btn btn-secondary">缩小 -</button>
+      <button id="resetView" class="btn btn-secondary">重置</button>
+    </div>
+
+    <div class="map-container">
+      <svg id="mapSvg" viewBox="0 0 600 500" xmlns="http://www.w3.org/2000/svg">
+        <g id="mapGroup">
+        </g>
+      </svg>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <span class="legend-color available"></span>
+        <span>可预约</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-color reserved"></span>
+        <span>已预约</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-color selected"></span>
+        <span>已选择</span>
+      </div>
+    </div>
+
+    <div id="bookingModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>预约摊位</h3>
+          <span class="close">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="selected-info">
+            <p><strong>摊位：</strong><span id="modalStallNumber"></span></p>
+            <p><strong>日期：</strong><span id="modalDate"></span></p>
+            <p><strong>时间：</strong><span id="modalTime"></span></p>
+          </div>
+          <form id="bookingForm">
+            <div class="form-group">
+              <label for="residentName">您的姓名</label>
+              <input type="text" id="residentName" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label for="phone">联系电话</label>
+              <input type="tel" id="phone" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label for="items">售卖物品（可选）</label>
+              <textarea id="items" class="form-input" rows="3" placeholder="简要描述您要售卖的物品"></textarea>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelBtn" class="btn btn-secondary">取消</button>
+          <button id="submitBtn" class="btn btn-primary">确认预约</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="waitlistModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>📋 加入排队候补</h3>
+          <span class="close" id="closeWaitlist">&times;</span>
+        </div>
+        <div class="modal-body">
+          <div class="selected-info">
+            <p><strong>摊位：</strong><span id="waitlistStallNumber"></span></p>
+            <p><strong>日期：</strong><span id="waitlistDate"></span></p>
+            <p><strong>时间：</strong><span id="waitlistTime"></span></p>
+          </div>
+          <div class="waitlist-info">
+            <p style="color: #f44336; margin-bottom: 15px;">⚠️ 该摊位已满，但您可以加入排队候补</p>
+            <p style="margin-bottom: 10px;">当前排队人数：<strong id="waitlistCount">0</strong> 人</p>
+            <p style="font-size: 14px; color: #666;">如果有人取消预约，排队第一位的用户将获得优先预约权</p>
+          </div>
+          <form id="waitlistForm">
+            <div class="form-group">
+              <label>您的姓名</label>
+              <input type="text" id="waitlistName" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label>联系电话</label>
+              <input type="tel" id="waitlistPhone" class="form-input" required>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelWaitlistBtn" class="btn btn-secondary">取消</button>
+          <button id="submitWaitlistBtn" class="btn btn-primary">加入排队</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="profileModal" class="modal" style="max-width: 900px;">
+      <div class="modal-content" style="max-width: 900px;">
+        <div class="modal-header">
+          <h3>👤 我的预约</h3>
+          <span class="close" id="closeProfile">&times;</span>
+        </div>
+        <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label>请输入您的电话查看预约</label>
+            <div style="display: flex; gap: 10px;">
+              <input type="tel" id="profilePhone" class="form-input" placeholder="输入电话号码">
+              <button id="loadProfileBtn" class="btn btn-primary">查询</button>
+            </div>
+          </div>
+          
+          <div id="profileContent" style="display: none;">
+            <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; margin-bottom: 25px;">
+              <div class="stat-card" style="background: linear-gradient(135deg, #2196f3, #03a9f4); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 24px; font-weight: bold;" id="statTotal">0</div>
+                <div style="font-size: 12px;">总预约</div>
+              </div>
+              <div class="stat-card" style="background: linear-gradient(135deg, #4caf50, #8bc34a); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 24px; font-weight: bold;" id="statApproved">0</div>
+                <div style="font-size: 12px;">已通过</div>
+              </div>
+              <div class="stat-card" style="background: linear-gradient(135deg, #ff9800, #ffc107); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 24px; font-weight: bold;" id="statPending">0</div>
+                <div style="font-size: 12px;">待审核</div>
+              </div>
+              <div class="stat-card" style="background: linear-gradient(135deg, #9c27b0, #e91e63); color: white; padding: 15px; border-radius: 8px; text-align: center;">
+                <div style="font-size: 24px; font-weight: bold;" id="statWaitlist">0</div>
+                <div style="font-size: 12px;">排队中</div>
+              </div>
+            </div>
+
+            <div class="favorite-stalls" style="margin-bottom: 25px;">
+              <h4 style="margin-bottom: 10px;">🏆 我常用的摊位</h4>
+              <div id="favoriteStalls" style="display: flex; gap: 10px; flex-wrap: wrap;"></div>
+            </div>
+
+            <div class="renew-section" style="margin-bottom: 25px; padding: 15px; background: #f5f5f5; border-radius: 8px;">
+              <h4 style="margin-bottom: 10px;">🔄 一键续约</h4>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="date" id="renewDate" class="form-input" style="max-width: 200px;">
+                <button id="renewBtn" class="btn btn-primary">一键续约上月摊位</button>
+              </div>
+            </div>
+
+            <div class="reservations-list">
+              <h4 style="margin-bottom: 15px;">📋 预约记录</h4>
+              <div id="reservationsList"></div>
+            </div>
+
+            <div class="waitlist-list" style="margin-top: 25px;">
+              <h4 style="margin-bottom: 15px;">📋 排队候补</h4>
+              <div id="waitlistList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="successModal" class="modal">
+      <div class="modal-content success">
+        <div class="success-icon">✓</div>
+        <h3 id="successTitle">预约成功！</h3>
+        <p id="successMessage">您的摊位已锁定，请等待管理员审核</p>
+        <button id="closeSuccessBtn" class="btn btn-primary">确定</button>
+      </div>
+    </div>
+
+    <a href="/admin" class="admin-link">管理员面板 →</a>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
